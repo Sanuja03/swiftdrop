@@ -31,6 +31,8 @@ import com.swiftdrop.backend.modules.pricing.service.PricingRuleAdminService;
 @AutoConfigureMockMvc(addFilters = false)
 @Import(PricingExceptionHandler.class)
 class AdminPricingRuleControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     private static final AdminPricingRuleResponse STANDARD = new AdminPricingRuleResponse(ServiceType.STANDARD,
             new BigDecimal("590.00"), new BigDecimal("100.00"), new BigDecimal("250.00"), true, "LKR", null);
     private static final String BODY = "{\"baseFee\":590,\"perKgFee\":100,\"interZoneFee\":250,\"active\":true}";

@@ -33,6 +33,8 @@ import com.swiftdrop.backend.support.TestParcels;
 @WebMvcTest(DevParcelStatusController.class)
 @Import({DevSecurityConfig.class, DefaultSecurityConfig.class, TrackingExceptionHandler.class})
 class DevParcelStatusControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private JwtTokenProvider jwtTokenProvider;

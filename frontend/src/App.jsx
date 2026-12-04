@@ -35,6 +35,7 @@ import MerchantPortal from './features/merchant/pages/MerchantPortal'
 import AdminLayout from '@/shared/layouts/AdminLayout'
 import ReportsDashboard from './features/reports/pages/ReportsDashboard'
 import UserManagement from './features/users/pages/UserManagement'
+import StaffSetupPage from './features/users/pages/StaffSetupPage'
 import MyNotifications from './features/notifications/pages/MyNotifications'
 import { AdminZonesPage, AdminPricingPage } from '@/features/admin'
 
@@ -60,6 +61,7 @@ export function AppRoutes() {
       <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ForgotPasswordPage />} />
+      <Route path="/staff/setup" element={<StaffSetupPage />} />
 
       {/* Public: parcel tracking */}
       <Route element={<PublicLayout />}>

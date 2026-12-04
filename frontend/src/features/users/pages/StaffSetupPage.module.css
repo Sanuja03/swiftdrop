@@ -1,0 +1,20 @@
+.page { min-height: 100vh; padding: 40px 20px; background: #f5f7fb; color: #102a4c; }
+.page > a { display: block; width: max-content; margin: 0 auto 32px; }
+.card { max-width: 480px; margin: auto; padding: 32px; background: white; border: 1px solid #dce5ef; border-radius: 16px; box-shadow: 0 8px 30px #102a4c0b; }
+.card h1 { font-size: 25px; line-height: 1.3; margin: 0 0 16px; }
+.card p { line-height: 1.6; margin-bottom: 20px; }
+.card label { display: block; font-weight: 600; margin-bottom: 8px; }
+.card input { display: block; box-sizing: border-box; width: 100%; margin-top: 8px; padding: 12px; font: inherit; border: 1px solid #c6d3e2; border-radius: 8px; }
+.card input:focus-visible { outline: 2px solid #ed6b12; outline-offset: 2px; }
+.error { color: #b42318; }
+@media (max-width: 480px) { .card { padding: 24px 20px; } .page { padding: 24px 16px; } }
+
+.passwordField { position: relative; margin-bottom: 20px; }
+.passwordField input { padding-right: 68px; }
+.visibility { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 8px; background: transparent; border: 0; color: #102a4c; font: inherit; cursor: pointer; }
+.visibility:focus-visible { outline: 2px solid #ed6b12; border-radius: 4px; }
+
+.requestSection { margin-top: 24px; border-top: 1px solid #dce5ef; padding-top: 20px; }
+.requestSection h2 { font-size: 18px; margin-bottom: 16px; }
+.requestSection input { margin-bottom: 16px; }
+.requestLink { background: none; border: 0; padding: 4px 0; color: #102a4c; text-decoration: underline; font: inherit; cursor: pointer; }

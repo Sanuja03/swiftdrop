@@ -30,6 +30,8 @@ import com.swiftdrop.backend.modules.tracking.service.TrackingQueryService;
 @WebMvcTest(PublicTrackingController.class)
 @Import({TrackingSecurityConfig.class, DefaultSecurityConfig.class})
 class PublicTrackingControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     /** The auth module's JWT filter is part of every web test slice and needs this bean. */
     @MockitoBean

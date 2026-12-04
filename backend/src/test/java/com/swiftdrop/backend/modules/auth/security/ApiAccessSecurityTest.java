@@ -54,6 +54,8 @@ import com.swiftdrop.backend.modules.zone.service.ZoneService;
 @Import({SecurityConfig.class, CustomAccessDeniedHandler.class, CustomAuthenticationEntryPoint.class,
         JwtAuthenticationFilter.class})
 class ApiAccessSecurityTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     private static final UUID ZONE_ID = UUID.fromString("40000000-0000-4000-8000-000000000001");
 
     @Autowired private MockMvc mockMvc;

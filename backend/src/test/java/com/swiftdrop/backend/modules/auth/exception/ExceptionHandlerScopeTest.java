@@ -29,6 +29,8 @@ import com.swiftdrop.backend.modules.tracking.controller.TrackingExceptionHandle
 @Import({GlobalExceptionHandler.class, PricingExceptionHandler.class, BookingExceptionHandler.class,
         TrackingExceptionHandler.class, NotSignedInExceptionHandler.class})
 class ExceptionHandlerScopeTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private AuthService authService;

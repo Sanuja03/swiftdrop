@@ -1,5 +1,7 @@
 package com.swiftdrop.backend.modules.auth.security;
 
+import com.swiftdrop.backend.modules.auth.entity.AccountStatus;
+import com.swiftdrop.backend.modules.auth.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +25,7 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserRepository users;
 
     @Override
     protected void doFilterInternal(
@@ -33,21 +36,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             String jwt = getJwtFromRequest(request);
 
+            if (StringUtils.hasText(jwt)) {
+                SecurityContextHolder.clearContext();
+            }
             if (StringUtils.hasText(jwt) && jwtTokenProvider.validateToken(jwt)) {
                 String email = jwtTokenProvider.getEmailFromToken(jwt);
-                String role = jwtTokenProvider.getRoleFromToken(jwt);
+                var account = users.findByEmail(email).orElse(null);
+                // Read the current state on every JWT request; a signed token must not bypass suspension.
+                if (account != null && account.getStatus() == AccountStatus.ACTIVE) {
+                    String role = jwtTokenProvider.getRoleFromToken(jwt);
 
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority(role);
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        email,
-                        null,
-                        Collections.singletonList(authority)
-                );
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SimpleGrantedAuthority authority = new SimpleGrantedAuthority(role);
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            email,
+                            null,
+                            Collections.singletonList(authority)
+                    );
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
         } catch (Exception ex) {
+            SecurityContextHolder.clearContext();
             log.error("Could not set user authentication in security context", ex);
         }
 

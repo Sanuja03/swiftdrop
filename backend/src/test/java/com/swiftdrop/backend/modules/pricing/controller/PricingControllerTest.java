@@ -29,6 +29,8 @@ import com.swiftdrop.backend.modules.pricing.service.PricingService;
 @AutoConfigureMockMvc(addFilters = false)
 @Import(PricingExceptionHandler.class)
 class PricingControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     /** The auth module's JWT filter is part of every web test slice and needs this bean. */
     @MockitoBean

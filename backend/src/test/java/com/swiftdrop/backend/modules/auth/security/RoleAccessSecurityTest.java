@@ -36,6 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         JwtAuthenticationFilter.class
 })
 class RoleAccessSecurityTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     private static final UUID TEST_USER_ID = UUID.fromString("30000000-0000-4000-8000-000000000001");
 
