@@ -461,8 +461,9 @@ export default function MerchantPortal() {
     try {
       setLoading(true);
       const res = await merchantApi.registerMerchant(regForm);
+      setProfile(res);
+      setActiveTab('dashboard');
       setMessage({ type: 'success', text: `Registration submitted for '${res.businessName}'. Status: PENDING review.` });
-      reloadData();
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
     } finally {
@@ -1381,7 +1382,7 @@ export default function MerchantPortal() {
                         gap: '0.4rem',
                       }}
                     >
-                      <span style={{ fontSize: '0.75rem' }}>{webhookUrl ? '🟢' : '⚪'}</span>
+                      <span style={{ fontSize: '0.75rem' }}>{profile?.webhookConfigured ? '🟢' : '⚪'}</span>
                       {profile?.webhookConfigured ? 'Webhook configured' : 'Webhook not configured'}
                     </span>
                   </div>
@@ -1511,7 +1512,7 @@ export default function MerchantPortal() {
                           🌐 Custom Website / REST API Integration:
                         </strong>
                         <ol style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#334155', lineHeight: 1.6 }}>
-                          <li>Send automated order creation requests via <code>POST /api/v1/external/merchant/orders</code> with header <code>X-API-KEY: your_store_key</code>.</li>
+                          <li>Send automated order creation requests via <code>POST /api/v1/merchant/api/v1/orders</code> with header <code>X-API-KEY: your_store_key</code>.</li>
                           <li>Register your secure HTTPS callback endpoint in Step 2 below to receive live courier status events.</li>
                           <li>Verify incoming events using the <strong>Security Verification Key</strong> to guarantee authentic delivery updates.</li>
                         </ol>
@@ -1848,8 +1849,14 @@ export default function MerchantPortal() {
                         </div>
                         <div className="form-group">
                           <label className="form-label">Account Review Status</label>
-                          <span className={`merchant-status-pill ${profile.registrationStatus === 'APPROVED' ? 'status-approved' : 'status-pending'
-                            }`}>
+                          <span
+                            className={`merchant-status-pill ${profile.registrationStatus === 'APPROVED'
+                              ? 'status-approved'
+                              : profile.registrationStatus === 'REJECTED'
+                                ? 'status-rejected'
+                                : 'status-pending'
+                              }`}
+                          >
                             {profile.registrationStatus}
                           </span>
                         </div>
