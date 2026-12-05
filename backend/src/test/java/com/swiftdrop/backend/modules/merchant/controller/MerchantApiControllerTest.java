@@ -121,6 +121,19 @@ class MerchantApiControllerTest {
                 }
                 """;
 
+        String scaledPayload = """
+                {
+                    "recipientName": "  Alice Perera  ",
+                    "recipientPhone": "+94779876543",
+                    "pickupAddress": "10 Kandy Rd, Colombo",
+                    "dropoffAddress": "25 Station Rd, Gampaha",
+                    "pickupCity": "Colombo",
+                    "dropoffCity": "Gampaha",
+                    "weightKg": 1.00,
+                    "serviceType": "STANDARD"
+                }
+                """;
+
         // First call with Idempotency-Key
         mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
                         .header("Idempotency-Key", "idem-uuid-001")
@@ -129,16 +142,109 @@ class MerchantApiControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.trackingNumber").value("SDP-20261120-XYZ999"));
 
-        // Second call with identical Idempotency-Key returns cached response with 200 OK
+        // Second call with identical Idempotency-Key and equivalent payload returns cached response with 200 OK
         mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
                         .header("Idempotency-Key", "idem-uuid-001")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
+                        .content(scaledPayload))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.trackingNumber").value("SDP-20261120-XYZ999"));
 
+        // Reusing the same Idempotency-Key with a different payload must return 409 Conflict
+        String differentPayload = """
+                {
+                    "recipientName": "Different Recipient",
+                    "recipientPhone": "+94779876543",
+                    "pickupAddress": "10 Kandy Rd, Colombo",
+                    "dropoffAddress": "25 Station Rd, Gampaha",
+                    "pickupCity": "Colombo",
+                    "dropoffCity": "Gampaha",
+                    "weightKg": 5.0,
+                    "serviceType": "STANDARD"
+                }
+                """;
+        mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
+                        .header("Idempotency-Key", "idem-uuid-001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(differentPayload))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("different request payload")));
+
         // Order service createOrder should only be invoked once
         verify(orderService, times(1)).createOrder(eq(merchant), any());
+    }
+
+    @Test
+    void createOrderIdempotencyIsScopedPerMerchant() throws Exception {
+        Merchant secondMerchant = Merchant.builder()
+                .id(UUID.fromString("90000000-0000-4000-8000-000000000002"))
+                .businessName("Second Shop")
+                .registrationStatus(MerchantRegistrationStatus.APPROVED)
+                .build();
+
+        MerchantOrderResponse firstResponse = MerchantOrderResponse.builder()
+                .trackingNumber("SDP-20261120-AAA111")
+                .status(ParcelStatus.CREATED)
+                .build();
+        MerchantOrderResponse secondResponse = MerchantOrderResponse.builder()
+                .trackingNumber("SDP-20261120-BBB222")
+                .status(ParcelStatus.CREATED)
+                .build();
+
+        when(orderService.createOrder(eq(merchant), any())).thenReturn(firstResponse);
+        when(orderService.createOrder(eq(secondMerchant), any())).thenReturn(secondResponse);
+
+        String payload1 = """
+                {
+                    "recipientName": "Alice",
+                    "recipientPhone": "+94779876543",
+                    "pickupAddress": "10 Kandy Rd",
+                    "dropoffAddress": "25 Station Rd",
+                    "pickupCity": "Colombo",
+                    "dropoffCity": "Gampaha",
+                    "weightKg": 1.0,
+                    "serviceType": "STANDARD"
+                }
+                """;
+        String payload2 = """
+                {
+                    "recipientName": "Bob",
+                    "recipientPhone": "+94771112222",
+                    "pickupAddress": "12 Galle Rd",
+                    "dropoffAddress": "99 Hill St",
+                    "pickupCity": "Colombo",
+                    "dropoffCity": "Kandy",
+                    "weightKg": 2.0,
+                    "serviceType": "EXPRESS"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
+                        .header("Idempotency-Key", "shared-key-001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.trackingNumber").value("SDP-20261120-AAA111"));
+
+        when(currentMerchantProvider.currentMerchant()).thenReturn(secondMerchant);
+        mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
+                        .header("Idempotency-Key", "shared-key-001")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload2))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.trackingNumber").value("SDP-20261120-BBB222"));
+    }
+
+    @Test
+    void malformedJsonReturnsBadRequestInsteadOfServerError() throws Exception {
+        mockMvc.perform(post("/api/v1/merchant/api/v1/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{bad json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
     }
 
     @Test

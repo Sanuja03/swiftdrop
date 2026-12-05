@@ -103,4 +103,14 @@ class MerchantControllerTest {
         mockMvc.perform(get("/api/v1/merchant/profile")).andExpect(status().isNotFound());
         verify(merchantService, never()).mapToProfile(isNull());
     }
+
+    @Test
+    void malformedJsonOnPortalReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/merchant/orders")
+                        .contentType("application/json")
+                        .content("{bad json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }

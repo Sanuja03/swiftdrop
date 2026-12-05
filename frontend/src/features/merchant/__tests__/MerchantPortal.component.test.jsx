@@ -390,4 +390,53 @@ describe('MerchantPortal Component Tests', () => {
     expect(await screen.findByText(/Connection Test Successful/)).toBeInTheDocument();
     expect(screen.getByText(/Response Time: 84 ms/)).toBeInTheDocument();
   });
+
+  it('6. Shows the real machine API endpoint in Custom Website / API guide and accurate unsaved webhook dot', async () => {
+    merchantApi.getProfile.mockResolvedValue({ ...mockProfile, webhookUrl: null, webhookConfigured: false });
+    merchantApi.getWebhookConfig.mockResolvedValue({ url: null, configured: false });
+
+    render(
+      <MemoryRouter>
+        <MerchantPortal />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Store Integration/ }));
+    fireEvent.click(await screen.findByText(/Custom Website \/ API/));
+
+    expect(screen.getByText('/api/v1/merchant/api/v1/orders', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('/api/v1/external/merchant/orders', { exact: false })).not.toBeInTheDocument();
+
+    const urlInput = screen.getByPlaceholderText('https://your-store.com/api/order-updates');
+    fireEvent.change(urlInput, { target: { value: 'https://httpbin.org/post' } });
+    const badge = screen.getByText(/Webhook not configured/);
+    expect(badge).toHaveTextContent('⚪');
+    expect(badge).not.toHaveTextContent('🟢');
+  });
+
+  it('7. Transitions legacy profile-less registration to pending review state without triggering a 403 reload', async () => {
+    merchantApi.getProfile.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { isNotFound: true }));
+    merchantApi.registerMerchant.mockResolvedValue({
+      id: 'new-merchant-id',
+      businessName: 'New Legacy Shop',
+      registrationStatus: 'PENDING',
+    });
+
+    render(
+      <MemoryRouter>
+        <MerchantPortal />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Register New Merchant Profile/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Your company or store name'), { target: { value: 'New Legacy Shop' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. PV-123456'), { target: { value: 'PV-999' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. 0112345678'), { target: { value: '0771234567' } });
+    fireEvent.change(screen.getByPlaceholderText('Registered commercial address'), { target: { value: '10 Galle Rd' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Registration Application' }));
+
+    expect(await screen.findByText(/Registration submitted for 'New Legacy Shop'\. Status: PENDING review\./)).toBeInTheDocument();
+    expect(await screen.findByText(/Account Under Admin Review/)).toBeInTheDocument();
+    expect(merchantApi.getProfile).toHaveBeenCalledTimes(1);
+  });
 });
