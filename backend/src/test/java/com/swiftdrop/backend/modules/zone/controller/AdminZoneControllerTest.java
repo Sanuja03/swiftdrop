@@ -34,6 +34,8 @@ import com.swiftdrop.backend.modules.zone.service.ZoneAdminService;
 @AutoConfigureMockMvc(addFilters = false)
 @Import(PricingExceptionHandler.class)
 class AdminZoneControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     private static final UUID ZONE_ID = UUID.fromString("40000000-0000-4000-8000-000000000001");
     private static final AdminZoneResponse ZONE =
             new AdminZoneResponse(ZONE_ID, "NORTH_1", "North Zone", new BigDecimal("75.00"), true, null);

@@ -231,9 +231,9 @@ class WebhookConfigurationIntegrationTest {
         String oldToken = bearer(merchant);
         merchant.setStatus(accountStatus);
         users.saveAndFlush(merchant);
-        mvc.perform(get(PATH).header("Authorization", oldToken)).andExpect(status().isForbidden());
+        mvc.perform(get(PATH).header("Authorization", oldToken)).andExpect(status().isUnauthorized());
         mvc.perform(put(PATH).header("Authorization", oldToken).contentType("application/json")
-                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isForbidden());
+                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -241,9 +241,9 @@ class WebhookConfigurationIntegrationTest {
         String oldToken = bearer(merchant);
         users.delete(merchant);
         users.flush();
-        mvc.perform(get(PATH).header("Authorization", oldToken)).andExpect(status().isForbidden());
+        mvc.perform(get(PATH).header("Authorization", oldToken)).andExpect(status().isUnauthorized());
         mvc.perform(put(PATH).header("Authorization", oldToken).contentType("application/json")
-                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isForbidden());
+                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -398,7 +398,7 @@ class WebhookConfigurationIntegrationTest {
         assertThat(profile.getWebhookSecret()).isNull();
         assertThat(profile.getRegistrationStatus()).isEqualTo(MerchantRegistrationStatus.PENDING);
         mvc.perform(put(PATH).header("Authorization", bearer(applicant)).contentType("application/json")
-                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isForbidden());
+                .content("{\"url\":\"" + URL + "\"}")).andExpect(status().isUnauthorized());
         String code = verificationCodes.findAll().stream().filter(token -> token.getUser().getId().equals(applicant.getId()))
                 .findFirst().orElseThrow().getToken();
         assertThat(auth.verifyEmail(new com.swiftdrop.backend.modules.auth.dto.VerifyEmailRequest(signup.getEmail(), code))

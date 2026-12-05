@@ -71,7 +71,22 @@ export function clearSession() {
 /** @returns {() => void} unsubscribe */
 export function onSessionChange(listener) {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  // localStorage is shared across tabs. Keep the displayed user in step with the token used by requests.
+  const sync = () => listener({ accessToken: getAccessToken(), user: getStoredUser() })
+  const storageChanged = event => {
+    if (event.key === null || Object.values(KEYS).includes(event.key)) sync()
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', storageChanged)
+    window.addEventListener('focus', sync)
+  }
+  return () => {
+    listeners.delete(listener)
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', storageChanged)
+      window.removeEventListener('focus', sync)
+    }
+  }
 }
 
 const HOME_BY_ROLE = {

@@ -362,6 +362,16 @@ public class AuthService {
                     org.springframework.http.HttpStatus.BAD_REQUEST, "Use merchant review to change application status");
         }
         AccountStatus previousStatus = user.getStatus();
+        boolean staffNeedsPassword = (user.getRole() == Role.ROLE_COURIER || user.getRole() == Role.ROLE_DISPATCHER)
+                && user.getProvider() == AuthProvider.LOCAL && user.getPasswordHash() == null
+                && emailVerificationTokenRepository.existsByUserAndTokenStartingWithAndVerifiedFalse(user, "staff-invite:");
+        if (staffNeedsPassword && newStatus == AccountStatus.ACTIVE) {
+            if (previousStatus == AccountStatus.PENDING_APPROVAL) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.CONFLICT, "The staff member must finish their invitation setup first");
+            }
+            if (previousStatus == AccountStatus.SUSPENDED) newStatus = AccountStatus.PENDING_APPROVAL;
+        }
         user.setStatus(newStatus);
         User updated = userRepository.save(user);
         if (previousStatus != newStatus && (newStatus == AccountStatus.SUSPENDED || previousStatus == AccountStatus.SUSPENDED)) {

@@ -14,5 +14,7 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
     Optional<EmailVerificationToken> findFirstByUserAndTokenAndVerifiedFalseOrderByCreatedAtDesc(User user, String token);
 
     void deleteByUser(User user);
+
+    boolean existsByUserAndTokenStartingWithAndVerifiedFalse(User user, String prefix);
 }
 
