@@ -23,7 +23,7 @@ import { homePathFor } from '@/shared/auth/session';
 import { testEndpoint, updateUserProfile, changeUserPassword } from '../services/api';
 import './ProfilePage.css';
 
-export default function ProfilePage() {
+export default function ProfilePage({ embedded = false }) {
   const { user, token, logout, updateUserSession } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -168,11 +168,12 @@ export default function ProfilePage() {
     if (!role) return 'Customer';
     return role.replace('ROLE_', '').toLowerCase().replace(/^\w/, c => c.toUpperCase());
   };
+  const Content = embedded ? 'div' : 'main';
 
   return (
-    <div className="profile-page-container">
+    <div className={embedded ? 'profile-page-container profile-page-embedded' : 'profile-page-container'}>
       {/* 1. Dark Navy Header (matching Landing, Login & Signup) */}
-      <header className="profile-header">
+      {!embedded && <header className="profile-header">
         <div className="profile-header-inner">
           <Link to="/" className="profile-brand-link">
             <Logo size="medium" dark={true} />
@@ -188,10 +189,10 @@ export default function ProfilePage() {
             </button>
           </div>
         </div>
-      </header>
+      </header>}
 
       {/* 2. Main Authentication Confirmation Card */}
-      <main className="profile-main">
+      <Content className="profile-main">
         <motion.div 
           className="profile-success-card"
           initial={{ opacity: 0, y: 20 }}
@@ -545,7 +546,7 @@ export default function ProfilePage() {
           </div>
 
         </motion.div>
-      </main>
+      </Content>
     </div>
   );
 }

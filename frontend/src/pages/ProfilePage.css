@@ -101,6 +101,15 @@
   padding: 36px 36px 32px 36px;
 }
 
+.profile-page-embedded {
+  min-height: 0;
+  background: transparent;
+}
+
+.profile-page-embedded .profile-main {
+  padding: 0;
+}
+
 /* Status Banner */
 .profile-status-banner {
   text-align: center;
