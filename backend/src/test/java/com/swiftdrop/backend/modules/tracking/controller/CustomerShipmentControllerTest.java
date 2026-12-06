@@ -32,6 +32,8 @@ import com.swiftdrop.backend.modules.tracking.service.CustomerShipmentQueryServi
 @AutoConfigureMockMvc(addFilters = false)
 @Import(NotSignedInExceptionHandler.class)
 class CustomerShipmentControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     private static final UUID CUSTOMER_ID = UUID.fromString("50000000-0000-4000-8000-000000000001");
 
     @Autowired private MockMvc mockMvc;

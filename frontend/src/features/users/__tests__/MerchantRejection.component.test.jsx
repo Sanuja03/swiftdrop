@@ -133,3 +133,22 @@ it('shows other users and only merchants with pending or approved applications i
   expect(await screen.findByText('Rejected Business')).toBeInTheDocument()
   expect(within(screen.getByText('Rejected Business').closest('tr')).getByRole('button', { name: 'Approve', exact: true })).toBeInTheDocument()
 })
+
+for (const registrationStatus of ['PENDING', 'APPROVED']) {
+  it(`rejects a ${registrationStatus.toLowerCase()} merchant from All Users without offering approval`, async () => {
+    getAllUsers.mockResolvedValue([{ id: 'merchant-user', fullName: 'Synthetic Merchant', role: 'ROLE_MERCHANT',
+      status: registrationStatus === 'APPROVED' ? 'ACTIVE' : 'PENDING_APPROVAL' }])
+    getMerchantApplications.mockResolvedValue([{ id: 'business-id', userId: 'merchant-user',
+      businessName: 'Synthetic Business', registrationStatus }])
+    render(<MemoryRouter initialEntries={['/admin/users']}><UserManagement /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject', exact: true }))
+    expect(screen.queryByRole('button', { name: 'Approve', exact: true })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Suspend', exact: true })).not.toBeInTheDocument()
+    expect(screen.getByText(/Reject Synthetic Business/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Rejection Reason (Required)'), { target: { value: 'Business details are inconsistent' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(rejectMerchantApplication).toHaveBeenCalledWith('business-id', 'Business details are inconsistent'))
+    await waitFor(() => expect(getAllUsers.mock.calls.length).toBeGreaterThan(1))
+    expect(getMerchantApplications.mock.calls.length).toBeGreaterThan(1)
+  })
+}

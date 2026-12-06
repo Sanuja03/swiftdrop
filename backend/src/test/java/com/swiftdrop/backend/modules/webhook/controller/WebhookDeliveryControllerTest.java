@@ -42,6 +42,8 @@ import com.swiftdrop.backend.modules.webhook.service.WebhookDeliveryService;
 @Import({SecurityConfig.class, CustomAuthenticationEntryPoint.class, CustomAccessDeniedHandler.class,
         WebhookExceptionHandler.class})
 class WebhookDeliveryControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     private static final String MERCHANT_EMAIL = "orders@kandy-crafts.lk";
 

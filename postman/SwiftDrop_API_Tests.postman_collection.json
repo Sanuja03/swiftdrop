@@ -16945,6 +16945,290 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "14 Staff invitation boundaries",
+      "item": [
+        {
+          "name": "[AUTH SMOKE] POST /api/v1/admin/staff-invitations",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/admin/staff-invitations",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Anonymous access must be denied; never creates or emails a staff account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"__expectedStatus\", 401);",
+                  "pm.variables.set(\"__errorShape\", \"auth\");",
+                  "pm.variables.set(\"__errorTitle\", \"Unauthorized\");",
+                  "pm.variables.set(\"__validationFields\", \"[]\");",
+                  "pm.variables.set(\"__responseKind\", \"json\");",
+                  "",
+                  "function resolveBody(value) {",
+                  " if (Array.isArray(value)) return value.map(resolveBody);",
+                  " if (value && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k,resolveBody(v)]));",
+                  " if (typeof value === \"string\") { const match=value.match(/^\\{\\{([^{}]+)\\}\\}$/); return match ? String(pm.variables.get(match[1]) ?? \"\") : value; }",
+                  " return value;",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(resolveBody(JSON.parse(pm.request.body.raw))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "[AUTH SMOKE] POST /api/v1/admin/staff-invitations/{{$guid}}/resend",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/admin/staff-invitations/{{$guid}}/resend",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Anonymous access must be denied; never creates or emails a staff account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"__expectedStatus\", 401);",
+                  "pm.variables.set(\"__errorShape\", \"auth\");",
+                  "pm.variables.set(\"__errorTitle\", \"Unauthorized\");",
+                  "pm.variables.set(\"__validationFields\", \"[]\");",
+                  "pm.variables.set(\"__responseKind\", \"json\");",
+                  "",
+                  "function resolveBody(value) {",
+                  " if (Array.isArray(value)) return value.map(resolveBody);",
+                  " if (value && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k,resolveBody(v)]));",
+                  " if (typeof value === \"string\") { const match=value.match(/^\\{\\{([^{}]+)\\}\\}$/); return match ? String(pm.variables.get(match[1]) ?? \"\") : value; }",
+                  " return value;",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(resolveBody(JSON.parse(pm.request.body.raw))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Staff setup rejects malformed invitation link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/staff-invitations/accept",
+            "description": "Invalid-link validation only; never activates an account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"invalid-link\",\n  \"password\": \"{{negativePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"__expectedStatus\", 400);",
+                  "pm.variables.set(\"__errorShape\", \"authValidation\");",
+                  "pm.variables.set(\"__errorTitle\", \"\");",
+                  "pm.variables.set(\"__validationFields\", \"[\\\"token\\\"]\");",
+                  "",
+                  "// Resolve values before JSON serialization, so quotes/backslashes in test passwords remain valid JSON.",
+                  "function resolveBody(value) {",
+                  "    if (Array.isArray(value)) return value.map(resolveBody);",
+                  "    if (value && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, resolveBody(v)]));",
+                  "    if (typeof value === \"string\") {",
+                  "        const match = value.match(/^\\{\\{([^{}]+)\\}\\}$/);",
+                  "        return match ? String(pm.variables.get(match[1]) ?? \"\") : value;",
+                  "    }",
+                  "    return value;",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(resolveBody(JSON.parse(pm.request.body.raw))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Staff invitation request validates email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/staff-invitations/request",
+            "description": "Invalid-link validation only; never activates an account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"invalid\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"__expectedStatus\", 400);",
+                  "pm.variables.set(\"__errorShape\", \"authValidation\");",
+                  "pm.variables.set(\"__errorTitle\", \"\");",
+                  "pm.variables.set(\"__validationFields\", \"[\\\"email\\\"]\");",
+                  "",
+                  "// Resolve values before JSON serialization, so quotes/backslashes in test passwords remain valid JSON.",
+                  "function resolveBody(value) {",
+                  "    if (Array.isArray(value)) return value.map(resolveBody);",
+                  "    if (value && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, resolveBody(v)]));",
+                  "    if (typeof value === \"string\") {",
+                  "        const match = value.match(/^\\{\\{([^{}]+)\\}\\}$/);",
+                  "        return match ? String(pm.variables.get(match[1]) ?? \"\") : value;",
+                  "    }",
+                  "    return value;",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(resolveBody(JSON.parse(pm.request.body.raw))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Staff invitation check validates token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/v1/auth/staff-invitations/check",
+            "description": "Invalid-link validation only; never activates an account.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"invalid-link\",\n  \"password\": \"{{negativePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"__expectedStatus\", 400);",
+                  "pm.variables.set(\"__errorShape\", \"authValidation\");",
+                  "pm.variables.set(\"__errorTitle\", \"\");",
+                  "pm.variables.set(\"__validationFields\", \"[\\\"token\\\"]\");",
+                  "",
+                  "// Resolve values before JSON serialization, so quotes/backslashes in test passwords remain valid JSON.",
+                  "function resolveBody(value) {",
+                  "    if (Array.isArray(value)) return value.map(resolveBody);",
+                  "    if (value && typeof value === \"object\") return Object.fromEntries(Object.entries(value).map(([k,v]) => [k, resolveBody(v)]));",
+                  "    if (typeof value === \"string\") {",
+                  "        const match = value.match(/^\\{\\{([^{}]+)\\}\\}$/);",
+                  "        return match ? String(pm.variables.get(match[1]) ?? \"\") : value;",
+                  "    }",
+                  "    return value;",
+                  "}",
+                  "pm.request.body.update(JSON.stringify(resolveBody(JSON.parse(pm.request.body.raw))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ]
 }

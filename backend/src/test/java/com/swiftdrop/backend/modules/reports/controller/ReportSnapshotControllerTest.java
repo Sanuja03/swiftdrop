@@ -26,6 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(ReportSnapshotController.class)
 @Import({SecurityConfig.class, CustomAccessDeniedHandler.class, CustomAuthenticationEntryPoint.class, JwtAuthenticationFilter.class})
 class ReportSnapshotControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     @Autowired private MockMvc mvc;
     @MockitoBean private ReportSnapshotService service;
     @MockitoBean private JwtTokenProvider tokens;

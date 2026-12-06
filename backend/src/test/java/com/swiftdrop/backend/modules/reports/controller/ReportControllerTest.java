@@ -25,6 +25,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 @Import({SecurityConfig.class, CustomAccessDeniedHandler.class,
         CustomAuthenticationEntryPoint.class, JwtAuthenticationFilter.class})
 class ReportControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
     @Autowired private MockMvc mvc;
     @MockitoBean private ReportService reports;
     @MockitoBean private JwtTokenProvider tokens;

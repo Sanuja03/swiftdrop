@@ -35,6 +35,8 @@ import com.swiftdrop.backend.modules.tracking.controller.TrackingExceptionHandle
 @WebMvcTest(ReceiptController.class)
 @Import({DefaultSecurityConfig.class, TrackingExceptionHandler.class, NotSignedInExceptionHandler.class})
 class ReceiptControllerTest {
+    @MockitoBean private com.swiftdrop.backend.modules.auth.repository.UserRepository jwtUsers;
+
 
     private static final UUID CUSTOMER_ID = UUID.fromString("50000000-0000-4000-8000-000000000001");
 

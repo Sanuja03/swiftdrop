@@ -16,6 +16,8 @@ import {
 } from "../services/merchantApprovalApi";
 
 import "./UserManagement.css";
+import CreateStaffForm from "../components/CreateStaffForm";
+import { resendStaffInvitation } from "../services/staffInvitationApi";
 import PageHeader from "@/shared/components/ui/PageHeader";
 import Button from "@/shared/components/ui/Button";
 
@@ -71,12 +73,12 @@ function formatDate(value) {
     : date.toLocaleDateString();
 }
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, label }) {
   const value = normalize(status);
 
   return (
     <span className={`um-status um-status--${value.toLowerCase()}`}>
-      {display(value)}
+      {label || display(value)}
     </span>
   );
 }
@@ -263,11 +265,11 @@ export default function UserManagement() {
 
   // Tabs, pagination and filters.
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get("tab") === "merchants" ? "merchants" : "users";
+  const activeTab = ["merchants", "staff"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "users";
   function setActiveTab(tab) {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
-      if (tab === "merchants") next.set("tab", "merchants");
+      if (tab === "merchants" || tab === "staff") next.set("tab", tab);
       else next.delete("tab");
       return next;
     });
@@ -287,6 +289,9 @@ export default function UserManagement() {
   const [actionNotes, setActionNotes] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [staffSaving, setStaffSaving] = useState(false);
+  const [staffBusyId, setStaffBusyId] = useState(null);
+  const [staffNotice, setStaffNotice] = useState(null);
 
   const currentUserId = useMemo(() => {
     try {
@@ -310,6 +315,36 @@ export default function UserManagement() {
       setUsersLoading(false);
     }
   }, []);
+
+  function showStaffDelivery(response) {
+    setStaffNotice({ sent: response.invitationEmailSent, message: response.invitationEmailSent
+      ? `Invitation sent to ${response.user.email}. The staff member can set their own password.`
+      : 'The account is awaiting setup, but the invitation email could not be sent. Check the email settings and use Resend invitation.' });
+  }
+
+  async function staffCreated(response) {
+    changeTab("users");
+    setSearch("");
+    setRoleFilter("ALL");
+    setUserStatusFilter("ALL");
+    setUserPage(1);
+    showStaffDelivery(response);
+    await loadUsers();
+  }
+
+  async function resendStaff(userId) {
+    if (staffBusyId !== null) return;
+    setStaffBusyId(userId);
+    setStaffNotice(null);
+    try {
+      showStaffDelivery(await resendStaffInvitation(userId));
+      await loadUsers();
+    } catch (error) {
+      setStaffNotice({ sent: false, message: error.message || 'Unable to resend the invitation.' });
+    } finally {
+      setStaffBusyId(null);
+    }
+  }
 
   const loadMerchants = useCallback(async () => {
     try {
@@ -469,6 +504,7 @@ export default function UserManagement() {
     setBusy(true);
     setActionError("");
 
+    let restoredAwaitingSetup = false;
     try {
       if (modalType === "suspend" && normalizeRole(selectedItem.role) === "MERCHANT") {
         throw new Error("Use Merchant Approvals to approve or reject merchant accounts.");
@@ -496,7 +532,8 @@ export default function UserManagement() {
           );
         }
 
-        await restoreUser(selectedItem.id);
+        const restored = await restoreUser(selectedItem.id);
+        restoredAwaitingSetup = normalize(restored?.status) === "PENDING_APPROVAL";
         await loadUsers();
       } else if (modalType === "approve") {
         if (
@@ -545,7 +582,7 @@ export default function UserManagement() {
         suspend: "User suspended successfully.",
         restore: normalizeRole(selectedItem.role) === "MERCHANT"
           ? "Account suspension removed. Merchant access still requires approval and verified email."
-          : "User reactivated successfully.",
+          : restoredAwaitingSetup ? "Suspension removed. The staff member must finish their invitation setup." : "User reactivated successfully.",
         approve: "Merchant application approved.",
         reject: "Merchant application rejected.",
       };
@@ -556,7 +593,9 @@ export default function UserManagement() {
       setActionNotes("");
     } catch (error) {
       setActionError(
-        error?.message || "The action failed. Please try again."
+        error?.status === 403
+          ? "Your session no longer has administrator access. Sign in as an administrator and try again."
+          : error?.message || "The action failed. Please try again."
       );
     } finally {
       setBusy(false);
@@ -571,9 +610,13 @@ export default function UserManagement() {
         <PageHeader
           title="User Management"
           subtitle="Manage registered users and review merchant applications."
-          action={<Button to="/admin/reports" variant="secondary">Delivery reports</Button>}
+          action={<div className="um-header-actions">
+            <Button to="/admin/reports" variant="secondary">Delivery reports</Button>
+          </div>}
         />
         {successMessage && <p className="um-success" role="status">{successMessage}</p>}
+        {staffNotice && <p className={staffNotice.sent ? "um-success" : "um-staff-warning"} role={staffNotice.sent ? "status" : "alert"}>{staffNotice.message}</p>}
+
 
         <div
           className="um-tabs"
@@ -586,6 +629,7 @@ export default function UserManagement() {
             className={`um-tab ${
               isUsersTab ? "um-tab--active" : ""
             }`}
+            disabled={staffSaving}
             onClick={() => changeTab("users")}
           >
             All Users
@@ -593,10 +637,11 @@ export default function UserManagement() {
 
           <button
             type="button"
-            aria-pressed={!isUsersTab}
+            aria-pressed={activeTab === "merchants"}
             className={`um-tab ${
-              !isUsersTab ? "um-tab--active" : ""
+              activeTab === "merchants" ? "um-tab--active" : ""
             }`}
+            disabled={staffSaving}
             onClick={() => changeTab("merchants")}
           >
             Merchant Approvals
@@ -607,9 +652,15 @@ export default function UserManagement() {
               </span>
             )}
           </button>
+          <button type="button" aria-pressed={activeTab === "staff"}
+            className={`um-tab ${activeTab === "staff" ? "um-tab--active" : ""}`}
+            disabled={staffSaving} onClick={() => changeTab("staff")}>Create Staff Account</button>
         </div>
 
-        {isUsersTab ? (
+        {activeTab === "staff" ? <section className="um-panel um-staff-panel" aria-label="Create staff account">
+          <h2>Create staff account</h2>
+          <CreateStaffForm onCreated={staffCreated} onCancel={() => changeTab("users")} onBusyChange={setStaffSaving} />
+        </section> : isUsersTab ? (
           <>
             <section
               className="um-summary-grid"
@@ -750,6 +801,8 @@ export default function UserManagement() {
                     <tbody>
                       {paginatedUsers.map((user) => {
                         const status = normalize(user.status);
+                        const merchantApplication = normalizeRole(user.role) === "MERCHANT"
+                          ? merchants.find(merchant => String(merchant.userId) === String(user.id)) : null;
                         const isAdmin =
                           normalizeRole(user.role) === "ADMIN";
                         const isSelf =
@@ -767,7 +820,7 @@ export default function UserManagement() {
                               {display(normalizeRole(user.role))}
                             </td>
                             <td>
-                              <StatusBadge status={user.status} />
+                              <StatusBadge status={user.status} label={status === "PENDING_APPROVAL" && ["COURIER", "DISPATCHER"].includes(normalizeRole(user.role)) ? "Awaiting setup" : undefined} />
                             </td>
                             <td>
                               <div className="um-actions">
@@ -780,6 +833,18 @@ export default function UserManagement() {
                                 >
                                   View
                                 </button>
+
+                                {status === "PENDING_APPROVAL" && ["COURIER", "DISPATCHER"].includes(normalizeRole(user.role)) && (
+                                  <button type="button" className="um-button um-button--outline"
+                                    disabled={staffBusyId !== null} onClick={() => resendStaff(user.id)}>
+                                    {staffBusyId === user.id ? "Sending…" : "Resend invitation"}
+                                  </button>
+                                )}
+
+                                {merchantApplication && ["PENDING", "APPROVED"].includes(normalize(merchantApplication.registrationStatus)) && !isSelf && (
+                                  <button type="button" className="um-button um-button--danger-outline"
+                                    onClick={() => openModal("reject", merchantApplication)}>Reject</button>
+                                )}
 
                                 {status === "ACTIVE" &&
                                   normalizeRole(user.role) !== "MERCHANT" &&

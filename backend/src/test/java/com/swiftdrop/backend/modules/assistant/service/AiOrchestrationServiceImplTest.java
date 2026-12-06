@@ -1,6 +1,7 @@
 package com.swiftdrop.backend.modules.assistant.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.swiftdrop.backend.common.config.JacksonConfig;
 import com.swiftdrop.backend.modules.assistant.client.AiChatClient;
 import com.swiftdrop.backend.modules.assistant.client.dto.*;
 import com.swiftdrop.backend.modules.assistant.config.AiProperties;
@@ -49,7 +50,7 @@ class AiOrchestrationServiceImplTest {
         aiProperties.setModel("gpt-4o-mini");
         aiProperties.setMaxIterations(5);
 
-        objectMapper = new ObjectMapper();
+        objectMapper = new JacksonConfig().objectMapper();
 
         orchestrationService = new AiOrchestrationServiceImpl(
                 aiChatClient,
@@ -420,6 +421,55 @@ class AiOrchestrationServiceImplTest {
         assertThat(messages.get(2).getContent()).isEqualTo("Hello, how can I help?");
         assertThat(messages.get(3).getRole()).isEqualTo("user");
         assertThat(messages.get(3).getContent()).isEqualTo("Track my parcel");
+    }
+
+    @Test
+    @DisplayName("processCustomerMessage serializes Instant fields in tool results without error")
+    void processCustomerMessage_serializesInstantFieldsInEstimateFeeResult() {
+        ToolCallDto toolCall = createToolCall("call_est_instant", "estimate_fee",
+                "{\"pickupCity\":\"Colombo\",\"dropoffCity\":\"Kandy\",\"weightKg\":2.0}");
+        ChatCompletionResponse turn1 = createToolCallResponse(toolCall);
+        ChatCompletionResponse turn2 = createTextResponse("Fee is LKR 850.00.");
+
+        when(aiChatClient.sendChatCompletion(any(ChatCompletionRequest.class)))
+                .thenReturn(turn1)
+                .thenReturn(turn2);
+
+        EstimateFeeToolResult feeResult = EstimateFeeToolResult.builder()
+                .success(true)
+                .totalFee(new BigDecimal("850.00"))
+                .currency("LKR")
+                .estimatedDeliveryAt(Instant.parse("2026-12-06T12:00:00Z"))
+                .build();
+        when(assistantToolService.estimateFee(any())).thenReturn(feeResult);
+
+        AiChatResponse result = orchestrationService.processCustomerMessage("How much to Kandy?", CUSTOMER_ID, Collections.emptyList());
+
+        assertThat(result.getExecutedTools()).hasSize(1);
+        assertThat(result.getExecutedTools().get(0).isSuccess()).isTrue();
+        assertThat(result.getExecutedTools().get(0).getToolResult()).contains("2026-12-06T12:00:00Z");
+    }
+
+    @Test
+    @DisplayName("ToolCallDto preserves extra_content thought_signature when present and omits when null")
+    void toolCallDto_preservesExtraContentThoughtSignatureAndOmitsWhenNull() throws Exception {
+        String geminiJson = """
+                {
+                  "id": "call_1",
+                  "type": "function",
+                  "function": {"name": "estimate_fee", "arguments": "{}"},
+                  "extra_content": {"google": {"thought_signature": "sig123"}}
+                }
+                """;
+        ToolCallDto parsed = objectMapper.readValue(geminiJson, ToolCallDto.class);
+        assertThat(parsed.getExtraContent()).containsKey("google");
+
+        String reserialized = objectMapper.writeValueAsString(parsed);
+        assertThat(reserialized).contains("\"extra_content\"");
+        assertThat(reserialized).contains("\"thought_signature\":\"sig123\"");
+
+        ToolCallDto plain = createToolCall("call_2", "track_parcel", "{}");
+        assertThat(objectMapper.writeValueAsString(plain)).doesNotContain("extra_content");
     }
 
     // =========================================================================
