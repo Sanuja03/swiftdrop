@@ -9,6 +9,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -18,6 +21,9 @@ public class EmailService {
 
     @Value("${spring.mail.username:}")
     private String senderEmail;
+
+    @Value("${app.frontend.url:${app.staff-invitations.frontend-url:http://localhost:5173}}")
+    private String frontendUrl = "http://localhost:5173";
 
     /**
      * Sends an HTML email verification message with the 6-digit code.
@@ -63,7 +69,12 @@ public class EmailService {
 
     private String buildEmailVerificationHtml(String recipientName, String toEmail, String verificationCode) {
         String name = (recipientName != null && !recipientName.isBlank()) ? recipientName : "Valued Customer";
-        String directLink = "http://localhost:5173/verify-email?email=" + toEmail + "&code=" + verificationCode;
+        String baseUrl = (frontendUrl != null && !frontendUrl.isBlank())
+                ? frontendUrl.trim().replaceAll("/+$", "")
+                : "http://localhost:5173";
+        String directLink = baseUrl + "/verify-email?email="
+                + URLEncoder.encode(toEmail, StandardCharsets.UTF_8)
+                + "&code=" + URLEncoder.encode(verificationCode, StandardCharsets.UTF_8);
 
         return """
             <!DOCTYPE html>

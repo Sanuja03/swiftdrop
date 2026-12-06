@@ -30,7 +30,8 @@ public class StaffInvitationMailer {
     public boolean send(String email, String fullName, String role, String token) {
         if (sender == null || sender.isBlank()) return false;
         var message = new SimpleMailMessage();
-        message.setFrom(sender);
+        String trimmedSender = sender.trim();
+        message.setFrom(trimmedSender.contains("<") ? trimmedSender : "SwiftDrop Delivery Services <" + trimmedSender + ">");
         message.setTo(email);
         message.setSubject("SwiftDrop - Set up your " + role.toLowerCase(java.util.Locale.ROOT) + " account");
         // The fragment is not transmitted to the frontend web server in request URLs.
