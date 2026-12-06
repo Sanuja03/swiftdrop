@@ -34,6 +34,16 @@ for (const path of ['/courier/deliveries', '/courier/deliveries/test-parcel', '/
   })
 }
 
+it('keeps courier navigation on the account page and returns to deliveries', async () => {
+  role = 'ROLE_COURIER'
+  render(<MemoryRouter initialEntries={['/profile']}><AppRoutes /></MemoryRouter>)
+
+  expect(await screen.findByRole('heading', { name: 'My Account Profile' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'My Account' })).toHaveAttribute('aria-current', 'page')
+  fireEvent.click(screen.getByRole('link', { name: 'My Deliveries' }))
+  expect(await screen.findByRole('heading', { name: 'Today’s deliveries' })).toBeInTheDocument()
+})
+
 it('connects all integrated operations pages and opens the existing Zones/Pricing screens for admins', async () => {
   render(<MemoryRouter initialEntries={['/admin/zones']}><AppRoutes /></MemoryRouter>)
   expect(await screen.findByRole('heading', { name: 'Zones', exact: true })).toBeInTheDocument()
@@ -93,7 +103,9 @@ for (const notificationRole of ['ROLE_DISPATCHER', 'ROLE_COURIER']) {
     if (notificationRole === 'ROLE_DISPATCHER') {
       expect(screen.getByRole('navigation', { name: 'Dispatch Operations' })).toBeInTheDocument()
     } else {
-      expect(screen.getByRole('link', { name: 'SwiftDrop courier deliveries' })).toHaveAttribute('href', '/courier/deliveries')
+      const courierMenu = screen.getByRole('navigation', { name: 'Courier' })
+      expect(courierMenu).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'My Deliveries' })).toHaveAttribute('href', '/courier/deliveries')
       expect(screen.queryByRole('link', { name: 'Create Delivery' })).not.toBeInTheDocument()
     }
   })

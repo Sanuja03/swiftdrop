@@ -1,13 +1,15 @@
-import NotificationBell from '@/features/notifications/components/NotificationBell'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronRight, MapPin, Package, RefreshCw } from 'lucide-react'
-import { Link, Navigate, Outlet, useParams } from 'react-router-dom'
-import { useAuth } from '@/context/AuthContext'
+import { ArrowLeft, Bell, ChevronRight, CircleUserRound, MapPin, Package, RefreshCw } from 'lucide-react'
+import { Link, Outlet, useParams } from 'react-router-dom'
 import { request } from '@/shared/api/httpClient'
-import Logo from '@/shared/components/brand/Logo'
 import Button from '@/shared/components/ui/Button'
+import EmptyState from '@/shared/components/ui/EmptyState'
+import Spinner from '@/shared/components/ui/Spinner'
 import StatusBadge from '@/shared/components/ui/StatusBadge'
 import { ROUTES } from '@/shared/config/routes'
+import Sidebar from '@/shared/layouts/components/Sidebar'
+import Topbar from '@/shared/layouts/components/Topbar'
+import layout from '@/shared/layouts/CustomerLayout.module.css'
 import DeliveryActions from './DeliveryActions'
 import styles from './CourierPage.module.css'
 
@@ -15,22 +17,30 @@ const dateFormat = new Intl.DateTimeFormat('en-LK', {
   timeZone: 'Asia/Colombo', weekday: 'long', day: 'numeric', month: 'long',
 })
 
-export function CourierLayout() {
-  const { user } = useAuth()
+const courierNavigation = [
+  { label: 'My Deliveries', to: ROUTES.courier, icon: Package },
+  { label: 'Notifications', to: ROUTES.notifications, icon: Bell },
+  { label: 'My Account', to: '/profile', icon: CircleUserRound },
+]
 
-  if (user?.role !== 'ROLE_COURIER') return <Navigate to="/profile" replace />
+export function CourierLayout({ children }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link to={ROUTES.courier} aria-label="SwiftDrop courier deliveries"><Logo /></Link>
-          <div className={styles.headerActions}><NotificationBell /><Link to="/profile" className={styles.profile}>My account</Link></div>
-        </div>
-      </header>
-      <main className={styles.main}>
-        <Outlet />
-      </main>
+    <div className={layout.shell}>
+      <Sidebar
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        items={courierNavigation}
+        homeTo={ROUTES.courier}
+        label="Courier"
+      />
+      <div className={layout.content}>
+        <Topbar onOpenMenu={() => setIsMenuOpen(true)} isMenuOpen={isMenuOpen} />
+        <main className={layout.main}>
+          <div className={styles.main}>{children ?? <Outlet />}</div>
+        </main>
+      </div>
     </div>
   )
 }
@@ -77,7 +87,7 @@ function DeliveryContent({ parcelId }) {
           <p>{loadError}</p><Button variant="secondary" onClick={reload}>Try again</Button>
         </div>
       )}
-      {!result && !loadError && <p role="status">Loading {parcelId ? 'parcel details' : 'deliveries'}…</p>}
+      {!result && !loadError && <Spinner label={parcelId ? 'Loading parcel details…' : 'Loading deliveries…'} />}
       {result && (parcelId ? (
         <>
           <article className={styles.card}>
@@ -109,7 +119,13 @@ function DeliveryContent({ parcelId }) {
               </li>
             ))}
           </ul>
-        ) : <div className={styles.card}><h2>No deliveries scheduled today</h2><p>New assignments scheduled for today will appear here.</p></div>
+        ) : (
+          <div className={styles.card}>
+            <EmptyState icon={Package} title="No deliveries scheduled today">
+              New assignments scheduled for today will appear here.
+            </EmptyState>
+          </div>
+        )
       ))}
     </>
   )

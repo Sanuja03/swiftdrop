@@ -50,6 +50,14 @@ function NotificationsLayout() {
   return ['ADMIN', 'DISPATCHER'].includes(role) ? <OperationsLayout /> : <CustomerLayout />
 }
 
+function AccountProfile() {
+  const { user } = useAuth()
+  if (user?.role?.replace(/^ROLE_/, '') === 'COURIER') {
+    return <CourierLayout><ProfilePage embedded /></CourierLayout>
+  }
+  return <ProfilePage />
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -72,7 +80,7 @@ export function AppRoutes() {
         path="/profile"
         element={
           <ProtectedRoute>
-            <ProfilePage />
+            <AccountProfile />
           </ProtectedRoute>
         }
       />

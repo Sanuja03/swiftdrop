@@ -1,9 +1,4 @@
-.shell { min-height: 100dvh; }
-.header { background: var(--color-navy-deep); color: white; }
-.headerInner, .main { width: min(100% - 32px, 840px); margin-inline: auto; }
-.headerInner { display: flex; justify-content: space-between; align-items: center; min-height: 66px; gap: 12px; }
-.profile { padding: 10px 0; color: white; }
-.main { padding-block: 24px 44px; display: grid; gap: 16px; }
+.main { padding-top: var(--space-6); display: grid; gap: var(--space-4); }
 .heading, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .heading h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; overflow-wrap: anywhere; }
 .date { color: var(--color-muted); margin-bottom: 4px; }
@@ -14,7 +9,7 @@
 .card h2 { font-size: 18px; }
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .delivery { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px; min-height: 84px; }
-.delivery:hover { border-color: var(--color-orange); }
+.delivery:hover, .delivery:focus-visible { border-color: var(--color-orange); }
 .parcelIcon { display: grid; place-items: center; width: 40px; height: 40px; color: var(--color-orange-hover); background: var(--color-orange-soft); border-radius: var(--radius-sm); }
 .summary { display: grid; overflow-wrap: anywhere; }
 .summary > span { color: var(--color-muted); font-size: 13px; }
@@ -38,5 +33,3 @@
   .chevron { display: block; color: var(--color-muted); }
   .card { padding: 22px; }
 }
-
-.headerActions { display: flex; align-items: center; gap: 16px; }
